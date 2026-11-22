@@ -67,7 +67,7 @@ public class FloatingSearch {
         // Do not use SINGLE_TOP: Discord may need a new deep-link activity
         // instead of reusing the foreground activity.
         Intent intent = new Intent(Intent.ACTION_VIEW,
-            Uri.parse("https://discord.com/channels/" + id));
+            Uri.parse("https://discord.com/channels/" + id + "/@home"));
         intent.setPackage("com.discord");
         intent.addCategory(Intent.CATEGORY_BROWSABLE);
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
