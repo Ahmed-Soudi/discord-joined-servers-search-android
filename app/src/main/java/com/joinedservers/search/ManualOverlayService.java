@@ -70,7 +70,8 @@ public class ManualOverlayService extends Service {
         Intent launch=new Intent(this, MainActivity.class);
         PendingIntent pi=PendingIntent.getActivity(this,0,launch,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
         Notification notification=new Notification.Builder(this,"manual_overlay")
-            .setSmallIcon(R.drawable.ic_discord_notification)
+            .setSmallIcon(R.drawable.ic_discord_search)
+            .setLargeIcon(android.graphics.drawable.Icon.createWithResource(this, R.drawable.ic_discord_search))
             .setContentTitle("Joined Servers Search")
             .setContentText("Tap to manage the floating search")
             .setContentIntent(pi).setOngoing(true).build();
