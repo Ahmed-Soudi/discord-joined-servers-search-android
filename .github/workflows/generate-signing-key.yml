@@ -1,0 +1,40 @@
+name: Generate Signing Key
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Generate and save signing secrets
+        env:
+          GH_TOKEN: ${{ secrets.SIGNING_SETUP_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "$GH_TOKEN" ]]; then
+            echo "::error::Add SIGNING_SETUP_TOKEN with repository Secrets read/write permission first."
+            exit 1
+          fi
+          existing="$(gh secret list --repo "$GH_REPO" --json name --jq '.[].name')"
+          if grep -q '^ANDROID_' <<< "$existing"; then
+            echo "::error::Android signing secrets already exist. Refusing to replace a potentially permanent key."
+            exit 1
+          fi
+          umask 077
+          work="$(mktemp -d)"
+          trap 'rm -rf "$work"' EXIT
+          password="$(openssl rand -hex 32)"
+          echo "::add-mask::$password"
+          keytool -genkeypair -keystore "$work/release.p12" -storetype PKCS12 -storepass "$password" -keypass "$password" -alias release -keyalg RSA -keysize 3072 -validity 10000 -dname "CN=Joined Servers Search" >/dev/null 2>&1
+          base64 -w0 "$work/release.p12" | gh secret set ANDROID_KEYSTORE_BASE64 --repo "$GH_REPO"
+          printf '%s' "$password" | gh secret set ANDROID_KEYSTORE_PASSWORD --repo "$GH_REPO"
+          printf '%s' "$password" | gh secret set ANDROID_KEY_PASSWORD --repo "$GH_REPO"
+          printf '%s' release | gh secret set ANDROID_KEY_ALIAS --repo "$GH_REPO"
+          echo "Signing secrets configured. Run Build Android APK manually next."
